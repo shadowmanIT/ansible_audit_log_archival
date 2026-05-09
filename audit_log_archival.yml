@@ -1,0 +1,10 @@
+---
+- name: Configure Audit Log Rotation and Archival
+  hosts: all
+  become: true
+  vars:
+    nfs_mount_path: "/mnt/audit_archive"
+  tasks:
+    - name: Ensure the logrotate role is applied
+      ansible.builtin.include_role:
+        name: audit_log_archival

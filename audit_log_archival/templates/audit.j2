@@ -1,0 +1,24 @@
+/var/log/audit/audit.log {
+    daily
+    rotate 730
+    maxage 730
+    compress
+    compressoptions -9
+    delaycompress
+    missingok
+    notifempty
+    create 0600 root root
+    sharedscripts
+    postrotate
+        /usr/sbin/service auditd rotate >/dev/null 2>&1 || true
+    endscript
+    lastaction
+        NFS_BASE="{{ nfs_mount_path }}"
+        HOST_DIR="${NFS_BASE}/$(hostname)"
+        if mountpoint -q "$NFS_BASE"; then
+            [ ! -d "$HOST_DIR" ] && mkdir -p "$HOST_DIR"
+            find /var/log/audit/ -name "audit.log.*.gz" -exec mv {} "$HOST_DIR/" \;
+            find "$HOST_DIR" -name "audit.log.*.gz" -mtime +730 -exec rm -f {} \;
+        fi
+    endscript
+}

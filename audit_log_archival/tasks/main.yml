@@ -1,0 +1,35 @@
+---
+# 1. Update auditd.conf to hand over control to logrotate
+- name: Disable native auditd rotation
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: "^{{ item.key }}\\s*="
+    line: "{{ item.key }} = {{ item.value }}"
+  loop:
+    - { key: 'max_log_file', value: '0' }
+    - { key: 'max_log_file_action', value: 'ignore' }
+    - { key: 'num_logs', value: '0' }
+  notify: Restart auditd
+
+# 2. Security: Handle SELinux Booleans for NFS
+- name: Allow logrotate to write to NFS
+  ansible.posix.seboolean:
+    name: logrotate_use_nfs
+    state: true
+    persistent: true
+
+# 3. Security: Set context on the local mount point
+- name: Set SELinux context on NFS mount point
+  community.general.sefcontext:
+    target: "{{ nfs_mount_path }}(/.*)?"
+    setype: public_content_rw_t
+    state: present
+
+# 4. Deploy the logrotate configuration
+- name: Deploy logrotate audit configuration
+  ansible.builtin.template:
+    src: audit.j2
+    dest: /etc/logrotate.d/audit
+    owner: root
+    group: root
+    mode: '0644'
